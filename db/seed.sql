@@ -1,10 +1,50 @@
-/* 
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
-/**
- * Author:  david
- * Created: 1-dic-2026
- */
+-- Pulizia preventiva per permettere di rilanciare seed.sql senza errori di duplicati
+TRUNCATE TABLE partecipanti_partite, prenotazioni, manutenzioni, campi, utenti, impostazioni
+RESTART IDENTITY CASCADE;
+
+-- 1. IMPOSTAZIONI GLOBALI (Penale fissa per disdetta < 24h)
+INSERT INTO impostazioni (chiave, valore) VALUES
+('penale_disdetta', 15.00);
+
+-- 2. UTENTI DI TEST (Password per tutti: CourtSide2026!)
+INSERT INTO utenti (nome, cognome, email, password_hash, sport_preferito, ruolo) VALUES
+('Admin', 'CourtSide', 'admin@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'padel', 'admin'),
+('Davide', 'Galiano', 'davide@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente'),
+('Livio', 'Del Giudice', 'livio@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'padel', 'utente'),
+('Marco', 'Bello', 'marco@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'tennis', 'utente'),
+('Damiano', 'Calabrese', 'damiano@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'tennis', 'utente'),
+('Simone', 'Giordano', 'simone@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente');
+
+-- 3. CAMPI SPORTIVI (Calcetto/Tennis slot 60 min, Padel slot 90 min)
+INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_oraria, supplemento_luci, supplemento_attrezzatura) VALUES
+('Arena Calcetto 1', 'calcetto', 'erba sintetica', FALSE, 60, 60.00, 10.00, 0.00),
+('Campo Tennis Centrale', 'tennis', 'terra rossa', FALSE, 60, 24.00, 6.00, 5.00),
+('Campo Tennis Indoor', 'tennis', 'cemento', TRUE, 60, 28.00, 0.00, 5.00),
+('Padel Panoramic Pro', 'padel', 'erba sintetica', TRUE, 90, 36.00, 0.00, 8.00);
+
+-- 4. PRENOTAZIONI DI TEST
+-- ID 1: Prenotazione passata (utile per i grafici incassi su admin.php)
+INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
+(2, 1, CURRENT_DATE - INTERVAL '3 days', '18:00:00', '19:00:00', 10, 10, FALSE, FALSE, 60.00, 'attiva', 0.00);
+
+-- ID 2: Partita Aperta Calcetto (7 giocatori su 10 -> visibile in bacheca)
+INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
+(2, 1, CURRENT_DATE + INTERVAL '3 days', '20:00:00', '21:00:00', 7, 10, FALSE, TRUE, 70.00, 'attiva', 0.00);
+
+-- ID 3: Cercasi Quarto Padel (3 giocatori su 4 con noleggio racchette -> visibile in bacheca)
+INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
+(3, 4, CURRENT_DATE + INTERVAL '2 days', '19:00:00', '20:30:00', 3, 4, TRUE, TRUE, 44.00, 'attiva', 0.00);
+
+-- ID 4: Prenotazione privata Tennis (utile per testare slot occupato e disdetta gratuita > 24h)
+INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
+(4, 2, CURRENT_DATE + INTERVAL '4 days', '10:00:00', '11:00:00', 2, 2, FALSE, FALSE, 24.00, 'attiva', 0.00);
+
+-- 5. PARTECIPANTI UNITI ALLE PARTITE APERTE
+-- Davide (id 3) si Ã¨ unito alla partita di calcetto (id 2) creata da Livio
+INSERT INTO partecipanti_partite (id_prenotazione, id_utente) VALUES
+(2, 3);
+
+-- 6. MANUTENZIONI PROGRAMMATE (Blocco giorni interi su un campo)
+INSERT INTO manutenzioni (id_campo, data_inizio, data_fine, nota) VALUES
+(2, CURRENT_DATE + INTERVAL '5 days', CURRENT_DATE + INTERVAL '6 days', 'Rifacimento linee e rullatura terra rossa');/* 
 
