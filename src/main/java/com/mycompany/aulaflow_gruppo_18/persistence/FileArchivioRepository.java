@@ -14,6 +14,7 @@ import com.mycompany.aulaflow_gruppo_18.exception.AulaFlowException;
 import com.mycompany.aulaflow_gruppo_18.model.ArchivioDati;
 
 /**
+ * @brief Implementazione della persistenza tramite serializzazione binaria su file.
  * @invariant percorsoFile != null && !percorsoFile.trim().isEmpty()
  */
 public class FileArchivioRepository implements ArchivioRepository {
