@@ -9,7 +9,9 @@
  * @version 1.0
  */
 package com.mycompany.aulaflow_gruppo_18.exception;
-
+/**
+@brief Eccezione applicativa base del sistema AulaFlow.
+*/
 public class AulaFlowException extends Exception {
 
     private static final long serialVersionUID = 1L; ///< Identificativo di serializzazione.
