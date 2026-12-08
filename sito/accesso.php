@@ -3,7 +3,7 @@
 /**
  * Autore :Damiano Calabrese 
  * 08-12-2026
- */
+*/
 
 session_start();
 require_once 'includes/db_connect.php';
@@ -32,7 +32,7 @@ $cognome = '';
 $email_reg = '';
 $sport_preferito = 'calcetto';
 $email_login = '';
-/ 3. Elaborazione Form POST
+// 3. Elaborazione Form POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tipo_form = $_POST['tipo_form'] ?? '';
 
