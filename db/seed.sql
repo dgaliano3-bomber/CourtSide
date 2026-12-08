@@ -8,11 +8,11 @@ INSERT INTO impostazioni (chiave, valore) VALUES
 
 -- 2. UTENTI DI TEST (Password per tutti: CourtSide2026!)
 INSERT INTO utenti (nome, cognome, email, password_hash, sport_preferito, ruolo) VALUES
-('Admin', 'CourtSide', 'admin@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ.ahzAiedsAjk47AWpsBaW', 'padel', 'admin'),
-('Davide', 'Galiano', 'davide@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ.ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente'),
-('Livio', 'Del Giudice', 'livio@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ.ahzAiedsAjk47AWpsBaW', 'padel', 'utente'),
-('Damiano', 'Calabrese', 'damiano@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ.ahzAiedsAjk47AWpsBaW', 'tennis', 'utente'),
-('Simone', 'Giordano', 'simone@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ.ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente');
+('Admin', 'CourtSide', 'admin@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'padel', 'admin'),
+('Davide', 'Galiano', 'davide@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'calcetto', 'utente'),
+('Livio', 'Del Giudice', 'livio@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'padel', 'utente'),
+('Damiano', 'Calabrese', 'damiano@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'tennis', 'utente'),
+('Simone', 'Giordano', 'simone@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'calcetto', 'utente');
 
 -- 3. CAMPI SPORTIVI (Calcetto/Tennis slot 60 min, Padel slot 90 min)
 INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_oraria, supplemento_luci, supplemento_attrezzatura) VALUES
