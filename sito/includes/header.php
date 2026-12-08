@@ -1,4 +1,4 @@
-//Autore: Simone Giordano, 08/12/26
+<!--Autore: Simone Giordano, 08/12/26-->
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
