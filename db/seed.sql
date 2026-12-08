@@ -22,7 +22,7 @@ INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_or
 ('Campo Tennis Centrale', 'tennis', 'terra rossa', FALSE, 60, 20.00, 4.00, 4.00),
 ('Green Wimbledon Tennis', 'tennis', 'erba', FALSE, 60, 20.00, 4.00, 4.00),
 ('Campo Tennis Indoor', 'tennis', 'cemento', TRUE, 60, 24.00, 2.00, 4.00),
-('Padel Matchmaking', 'padel', 'cemento', FALSE, 90, 32.00, 4.00, 8.00);
+('Padel Matchmaking', 'padel', 'cemento', FALSE, 90, 32.00, 4.00, 8.00),
 ('Padel Panoramic Pro', 'padel', 'erba sintetica', TRUE, 90, 40.00, 4.00, 8.00);
 
 -- 4. PRENOTAZIONI DI TEST
