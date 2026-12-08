@@ -8,7 +8,7 @@ INSERT INTO impostazioni (chiave, valore) VALUES
 
 -- 2. UTENTI DI TEST (Password per tutti: CourtSide2026!)
 INSERT INTO utenti (nome, cognome, email, password_hash, sport_preferito, ruolo) VALUES
-('Admin', 'CourtSide', 'admin@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'padel', 'admin'),
+('Admin', 'CourtSide', 'admin@courtside.it', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'padel', 'admin'),
 ('Davide', 'Galiano', 'davide@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente'),
 ('Livio', 'Del Giudice', 'livio@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'padel', 'utente'),
 ('Damiano', 'Calabrese', 'damiano@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'tennis', 'utente'),
