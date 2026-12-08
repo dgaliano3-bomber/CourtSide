@@ -6,7 +6,7 @@ RESTART IDENTITY CASCADE;
 INSERT INTO impostazioni (chiave, valore) VALUES
 ('penale_disdetta', 25.00);
 
--- 2. UTENTI DI TEST (Password per tutti: password)
+-- 2. UTENTI DI TEST (Password per tutti: CourtSide2026!)
 INSERT INTO utenti (nome, cognome, email, password_hash, sport_preferito, ruolo) VALUES
 ('Admin', 'CourtSide', 'admin@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'padel', 'admin'),
 ('Davide', 'Galiano', 'davide@courtside.it', '$2y$12$blPgy2UooY/V90fba6BHBOcEdhgF44oZ. ahzAiedsAjk47AWpsBaW', 'calcetto', 'utente'),
