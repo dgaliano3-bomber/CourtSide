@@ -1,4 +1,9 @@
+
 <?php
+/**
+ * Autore :Damiano Calabrese 
+ * 08-12-2026
+ */
 
 session_start();
 require_once 'includes/db_connect.php';
