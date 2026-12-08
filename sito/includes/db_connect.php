@@ -1,7 +1,7 @@
 <?php
 $host = 'localhost';
 $port = '5432';
-$dbname = 'CourtSide'; // Sostituisci se il nome ufficiale del gruppo è diverso
+$dbname = 'CourtSide';
 $user = 'www';
 $password = 'www';
 
