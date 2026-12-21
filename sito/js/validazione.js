@@ -1,3 +1,8 @@
+/**
+ * Autore :Damiano Calabrese 
+ * 21-12-2026
+*/
+
 document.addEventListener('DOMContentLoaded', () => {
     const formLogin = document.getElementById('form-login');
     const formReg = document.getElementById('form-registrazione');
