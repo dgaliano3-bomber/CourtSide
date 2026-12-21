@@ -1,4 +1,4 @@
-/* 
+/*
  Autore: Davide Galiano
  */
 
@@ -18,25 +18,34 @@ function calcolaDistanzaKm(lat1, lon1, lat2, lon2) {
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLon / 2) * Math.sin(dLon / 2);
 
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const aClamped = Math.min(1, Math.max(0, a));
+    const c = 2 * Math.atan2(Math.sqrt(aClamped), Math.sqrt(1 - aClamped));
     return raggioTerraKm * c;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    const btnGeo = document.getElementById("btn-calcola-distanza");
-    const output = document.getElementById("geo-risultato");
+document.addEventListener('DOMContentLoaded', () => {
+    const btnGeo = document.getElementById('btn-calcola-distanza');
+    const output = document.getElementById('geo-risultato');
 
     if (!btnGeo || !output) {
         return;
     }
 
-    btnGeo.addEventListener("click", () => {
+    btnGeo.addEventListener('click', () => {
         if (!navigator.geolocation) {
-            output.textContent = "Il tuo browser non supporta la geolocalizzazione.";
+            output.textContent = 'Il tuo browser non supporta la geolocalizzazione.';
             return;
         }
 
-        output.textContent = "Rilevamento della posizione in corso...";
+        const isLocalhost =
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1';
+        if (window.isSecureContext === false && !isLocalhost) {
+            output.textContent = 'La geolocalizzazione richiede una connessione sicura (HTTPS) o localhost.';
+            return;
+        }
+
+        output.textContent = 'Rilevamento della posizione in corso...';
         btnGeo.disabled = true;
 
         navigator.geolocation.getCurrentPosition(
@@ -47,19 +56,20 @@ document.addEventListener("DOMContentLoaded", () => {
                     CENTRO_LAT,
                     CENTRO_LON
                 );
+                const distanzaFmt = distanza.toFixed(1).replace('.', ',');
                 output.textContent =
-                    "Ti trovi a circa " + distanza.toFixed(1) +
-                    " km in linea d'aria dal centro CourtSide.";
+                    'Ti trovi a circa ' + distanzaFmt +
+                    ' km in linea d\'aria dal centro CourtSide.';
                 btnGeo.disabled = false;
             },
             (errore) => {
-                let messaggio = "Impossibile rilevare la posizione.";
+                let messaggio = 'Impossibile rilevare la posizione.';
                 if (errore.code === errore.PERMISSION_DENIED) {
-                    messaggio = "Consenso alla geolocalizzazione negato.";
+                    messaggio = 'Consenso alla geolocalizzazione negato.';
                 } else if (errore.code === errore.POSITION_UNAVAILABLE) {
-                    messaggio = "Posizione attualmente non disponibile.";
+                    messaggio = 'Posizione attualmente non disponibile.';
                 } else if (errore.code === errore.TIMEOUT) {
-                    messaggio = "Tempo scaduto durante il rilevamento della posizione.";
+                    messaggio = 'Tempo scaduto durante il rilevamento della posizione.';
                 }
                 output.textContent = messaggio;
                 btnGeo.disabled = false;

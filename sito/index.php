@@ -4,10 +4,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once __DIR__ . '/includes/dbconnect.php';
+require_once __DIR__ . '/includes/db_connect.php';
 
 $titoloPagina = 'CourtSide - Home';
-$utenteLoggato = !empty($_SESSION['utente_id']);
+$utenteLoggato = !empty($_SESSION['user_id']);
 $nomeUtente = $utenteLoggato ? ($_SESSION['nome'] ?? 'Utente') : '';
 
 $erroreDb = false;
@@ -52,7 +52,7 @@ try {
              ORDER BY p.data_prenotazione ASC, p.ora_inizio ASC
              LIMIT 1"
         );
-        $stmtNext->execute([':uid' => (int) $_SESSION['utente_id']]);
+        $stmtNext->execute([':uid' => (int) $_SESSION['user_id']]);
         $prossimaPrenotazione = $stmtNext->fetch(PDO::FETCH_ASSOC) ?: null;
 
         // Conteggio rapido partite aperte future (calcetto < 10, tennis/padel < 4)
@@ -73,7 +73,6 @@ try {
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<main>
     <?php if ($erroreDb): ?>
         <div class="alert alert-error" role="alert">
             Al momento non è possibile caricare tutti i dati del centro sportivo. Riprova tra poco.
