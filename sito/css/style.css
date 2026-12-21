@@ -1,10 +1,411 @@
-/*
-To change this license header, choose License Headers in Project Properties.
-To change this template file, choose Tools | Templates
-and open the template in the editor.
-*/
-/* 
-    Created on : 3-dic-2026, 17.47.12
-    Author     : david
-*/
+/* ==========================================================================
+   1. VARIABILI E RESET MINIMO
+   ========================================================================== */
+:root {
+    --colore-primario: #14532d;       /* verde campo scuro */
+    --colore-primario-hover: #166534;
+    --colore-accento: #eab308;        /* giallo pallina tennis/padel */
+    --colore-sfondo: #f4f6f5;
+    --colore-superficie: #ffffff;
+    --colore-testo: #1f2937;
+    --colore-testo-chiaro: #4b5563;
+    --colore-bordo: #d1d5db;
+    --colore-errore: #b91c1c;
+    --colore-errore-sfondo: #fee2e2;
+    --colore-successo: #15803d;
+    --colore-successo-sfondo: #dcfce7;
+    --colore-avviso-sfondo: #fef9c3;
+    --raggio: 8px;
+    --ombra: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --larghezza-max: 1120px;
+}
+
+/* Selettore di tipo (e pseudo-elementi) */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    color: var(--colore-testo);
+    background-color: var(--colore-sfondo);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Unione di selettori */
+h1, h2, h3 {
+    color: var(--colore-primario);
+    line-height: 1.25;
+    margin-bottom: 0.6rem;
+}
+
+h1 { font-size: 2rem; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.15rem; }
+
+p {
+    margin-bottom: 0.75rem;
+}
+
+a {
+    color: var(--colore-primario);
+    text-decoration: none;
+}
+
+/* Pseudo-classe */
+a:hover {
+    text-decoration: underline;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+main {
+    flex: 1;
+    width: 100%;
+    max-width: var(--larghezza-max);
+    margin: 0 auto;
+    padding: 1.5rem 1rem 2.5rem;
+}
+
+/* ==========================================================================
+   2. HEADER, NAVIGAZIONE E FOOTER (Classi, ID e Discendenti)
+   ========================================================================== */
+/* Selettore di ID */
+#main-header {
+    background-color: var(--colore-primario);
+    color: #ffffff;
+    box-shadow: var(--ombra);
+}
+
+#main-header .header-inner {
+    max-width: var(--larghezza-max);
+    margin: 0 auto;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+#main-header a {
+    color: #ffffff;
+}
+
+/* Selettore discendente */
+nav ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+nav ul li a {
+    padding: 0.35rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+nav ul li a:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    text-decoration: none;
+}
+
+/* Selettore di ID per il footer */
+#main-footer {
+    background-color: #0f3d21;
+    color: #e5e7eb;
+    text-align: center;
+    padding: 1.2rem 1rem;
+    font-size: 0.9rem;
+    margin-top: auto;
+}
+
+#main-footer a {
+    color: var(--colore-accento);
+}
+
+/* ==========================================================================
+   3. COMPONENTI COMUNI: CARD, BOTTONI, FORM, TABELLE, MESSAGGI
+   ========================================================================== */
+.container {
+    max-width: var(--larghezza-max);
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.sezione {
+    margin-bottom: 2.25rem;
+}
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.card {
+    background-color: var(--colore-superficie);
+    border: 1px solid var(--colore-bordo);
+    border-radius: var(--raggio);
+    padding: 1.25rem;
+    box-shadow: var(--ombra);
+}
+
+/* Selettore figlio diretto */
+.card > h3 {
+    border-bottom: 2px solid var(--colore-accento);
+    padding-bottom: 0.35rem;
+    margin-bottom: 0.75rem;
+}
+
+.card figure {
+    margin-bottom: 0.85rem;
+}
+
+.card figcaption {
+    font-size: 0.85rem;
+    color: var(--colore-testo-chiaro);
+    margin-top: 0.35rem;
+}
+
+/* Bottoni */
+.btn {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.15s ease;
+}
+
+.btn:hover {
+    text-decoration: none;
+}
+
+.btn-primary {
+    background-color: var(--colore-primario);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: var(--colore-primario-hover);
+}
+
+.btn-secondary {
+    background-color: var(--colore-superficie);
+    color: var(--colore-primario);
+    border-color: var(--colore-primario);
+}
+
+.btn-secondary:hover {
+    background-color: #e6f4ea;
+}
+
+.btn-accent {
+    background-color: var(--colore-accento);
+    color: #1f2937;
+}
+
+.btn-accent:hover {
+    background-color: #ca8a04;
+}
+
+/* Badge con pseudo-elemento */
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 999px;
+    background-color: #e6f4ea;
+    color: var(--colore-primario);
+}
+
+.badge::before {
+    content: "• ";
+}
+
+/* Messaggi di stato / alert */
+.alert {
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    border-left: 4px solid;
+}
+
+.alert-error {
+    background-color: var(--colore-errore-sfondo);
+    border-color: var(--colore-errore);
+    color: var(--colore-errore);
+}
+
+.alert-success {
+    background-color: var(--colore-successo-sfondo);
+    border-color: var(--colore-successo);
+    color: var(--colore-successo);
+}
+
+.alert-info {
+    background-color: var(--colore-avviso-sfondo);
+    border-color: var(--colore-accento);
+    color: #713f12;
+}
+
+/* Form (per accesso.php, prenota.php, area_utente.php, admin.php) */
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group > label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--colore-bordo);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    background-color: var(--colore-superficie);
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--colore-primario);
+    box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.15);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    width: auto;
+    margin-right: 0.4rem;
+}
+
+.errore-campo {
+    color: var(--colore-errore);
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    display: block;
+}
+
+/* Tabelle */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: var(--colore-superficie);
+    box-shadow: var(--ombra);
+    border-radius: var(--raggio);
+    overflow: hidden;
+}
+
+th, td {
+    padding: 0.7rem 0.9rem;
+    text-align: left;
+    border-bottom: 1px solid var(--colore-bordo);
+}
+
+th {
+    background-color: var(--colore-primario);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+tr:nth-child(even) {
+    background-color: #f9fafb;
+}
+
+/* ==========================================================================
+   4. SEZIONE PAGINA: INDEX.PHP
+   ========================================================================== */
+.hero {
+    background: linear-gradient(135deg, #14532d 0%, #1e7a43 100%);
+    color: #ffffff;
+    padding: 2.5rem 2rem;
+    border-radius: var(--raggio);
+    margin-bottom: 2rem;
+    box-shadow: var(--ombra);
+}
+
+.hero > h1 {
+    color: #ffffff;
+    margin-bottom: 0.75rem;
+}
+
+.hero > p {
+    max-width: 65ch;
+    color: #f0fdf4;
+    margin-bottom: 1.25rem;
+}
+
+.azioni-hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.pannello-utente {
+    border-left: 5px solid var(--colore-accento);
+}
+
+.lista-semplice {
+    padding-left: 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.lista-semplice li {
+    margin-bottom: 0.35rem;
+}
+
+.box-geo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+#geo-risultato {
+    font-weight: 500;
+    color: var(--colore-testo-chiaro);
+    margin-top: 0.5rem;
+}
+
+/* ==========================================================================
+   5. RESPONSIVE BASE
+   ========================================================================== */
+@media (max-width: 768px) {
+    #main-header .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .hero {
+        padding: 1.75rem 1.25rem;
+    }
+
+    h1 {
+        font-size: 1.65rem;
+    }
+
+    th, td {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.9rem;
+    }
+}
 
