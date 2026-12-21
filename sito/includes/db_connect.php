@@ -1,7 +1,7 @@
 <?php
 $host = 'localhost';
 $port = '5432';
-$dbname = 'courtside';
+$dbname = 'CourtSide';
 $user = 'www';
 $password = 'www';
 
