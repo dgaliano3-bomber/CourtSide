@@ -6,11 +6,8 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/includes/db_connect.php';
 
 $titoloPagina = 'CourtSide - Home';
-<<<<<<< Updated upstream
-=======
 $scriptPagina = ['js/geo.js'];
 
->>>>>>> Stashed changes
 $utenteLoggato = !empty($_SESSION['user_id']);
 $nomeUtente = $utenteLoggato ? ($_SESSION['nome'] ?? 'Utente') : '';
 
@@ -82,11 +79,6 @@ try {
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<<<<<<< Updated upstream
-    <?php if ($erroreDb): ?>
-        <div class="alert alert-error" role="alert">
-            Al momento non è possibile caricare tutti i dati del centro sportivo. Riprova tra poco.
-=======
 <?php if ($erroreDb): ?>
     <div class="alert alert-error" role="alert">
         Al momento non è possibile caricare tutti i dati del centro sportivo. Riprova tra poco.
@@ -116,7 +108,6 @@ require_once __DIR__ . '/includes/header.php';
             <a href="area_utente.php#partite-aperte" class="btn btn-secondary">
                 Partite aperte (<?= $partiteAperteCount ?>)
             </a>
->>>>>>> Stashed changes
         </div>
     <?php endif; ?>
 </section>
