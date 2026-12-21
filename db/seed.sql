@@ -32,21 +32,21 @@ INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, or
 
 -- ID 2: Partita Aperta Calcetto (7 giocatori su 10 -> visibile in bacheca)
 INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
-(2, 1, CURRENT_DATE + INTERVAL '3 days', '20:00:00', '21:00:00', 7, 10, FALSE, TRUE, 70.00, 'attiva', 0.00);
+(2, 1, CURRENT_DATE + INTERVAL '3 days', '20:00:00', '21:00:00', 7, 10, FALSE, TRUE, 60.00, 'attiva', 0.00);
 
 -- ID 3: Cercasi Quarto Padel (3 giocatori su 4 con noleggio racchette -> visibile in bacheca)
 INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
-(3, 4, CURRENT_DATE + INTERVAL '2 days', '19:00:00', '20:30:00', 3, 4, TRUE, TRUE, 44.00, 'attiva', 0.00);
+(3, 7, CURRENT_DATE + INTERVAL '2 days', '19:00:00', '20:30:00', 3, 4, TRUE, TRUE, 44.00, 'attiva', 0.00);
 
 -- ID 4: Prenotazione privata Tennis (utile per testare slot occupato e disdetta gratuita > 24h)
 INSERT INTO prenotazioni (id_utente, id_campo, data_prenotazione, ora_inizio, ora_fine, num_giocatori_attuali, max_giocatori, noleggio_attrezzatura, partita_aperta, prezzo_totale, stato, importo_penale) VALUES
-(4, 2, CURRENT_DATE + INTERVAL '4 days', '10:00:00', '11:00:00', 2, 2, FALSE, FALSE, 24.00, 'attiva', 0.00);
+(4, 4, CURRENT_DATE + INTERVAL '4 days', '10:00:00', '11:00:00', 2, 2, FALSE, FALSE, 20.00, 'attiva', 0.00);
 
 -- 5. PARTECIPANTI UNITI ALLE PARTITE APERTE
--- Davide (id 3) si Ã¨ unito alla partita di calcetto (id 2) creata da Livio
+-- Livio (id 3) si è unito alla partita di calcetto (id 2) creata da Davide (id 2)
 INSERT INTO partecipanti_partite (id_prenotazione, id_utente) VALUES
 (2, 3);
 
 -- 6. MANUTENZIONI PROGRAMMATE (Blocco giorni interi su un campo)
 INSERT INTO manutenzioni (id_campo, data_inizio, data_fine, nota) VALUES
-(2, CURRENT_DATE + INTERVAL '5 days', CURRENT_DATE + INTERVAL '6 days', 'Rifacimento linee e rullatura terra rossa');
+(4, CURRENT_DATE + INTERVAL '5 days', CURRENT_DATE + INTERVAL '6 days', 'Rifacimento linee e rullatura terra rossa');

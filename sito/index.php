@@ -43,12 +43,12 @@ try {
         // Prossima prenotazione futura dell'utente (PostgreSQL: date + time = timestamp without time zone)
         $stmtNext = $pdo->prepare(
             "SELECT p.id, p.data_prenotazione, p.ora_inizio, p.ora_fine,
-                    p.num_giocatori, p.modalita_aperta,
+                    p.num_giocatori_attuali, p.max_giocatori, p.partita_aperta,
                     c.nome AS nome_campo, c.sport
              FROM prenotazioni p
-             JOIN campi c ON p.campo_id = c.id
-             WHERE p.utente_id = :uid
-               AND p.stato = 'confermata'
+             JOIN campi c ON p.id_campo = c.id
+             WHERE p.id_utente = :uid
+               AND p.stato = 'attiva'
                AND (p.data_prenotazione + p.ora_inizio) >= LOCALTIMESTAMP
              ORDER BY p.data_prenotazione ASC, p.ora_inizio ASC
              LIMIT 1"
@@ -56,18 +56,14 @@ try {
         $stmtNext->execute([':uid' => (int) $_SESSION['user_id']]);
         $prossimaPrenotazione = $stmtNext->fetch(PDO::FETCH_ASSOC) ?: null;
 
-        // Conteggio partite aperte future con posti ancora disponibili (calcetto < 10, tennis/padel < 4)
+        // Conteggio partite aperte future con posti ancora disponibili
         $stmtAperte = $pdo->query(
             "SELECT COUNT(*)
              FROM prenotazioni p
-             JOIN campi c ON p.campo_id = c.id
-             WHERE p.stato = 'confermata'
-               AND p.modalita_aperta = TRUE
+             WHERE p.stato = 'attiva'
+               AND p.partita_aperta = TRUE
                AND (p.data_prenotazione + p.ora_inizio) >= LOCALTIMESTAMP
-               AND (
-                   (LOWER(c.sport) = 'calcetto' AND p.num_giocatori < 10)
-                   OR (LOWER(c.sport) IN ('tennis', 'padel') AND p.num_giocatori < 4)
-               )"
+               AND p.num_giocatori_attuali < p.max_giocatori"
         );
         $partiteAperteCount = (int) $stmtAperte->fetchColumn();
     }
@@ -133,8 +129,8 @@ require_once __DIR__ . '/includes/header.php';
                 </p>
                 <p>
                     <strong>Giocatori attuali:</strong>
-                    <?= (int) $prossimaPrenotazione['num_giocatori'] ?>
-                    <?php if (!empty($prossimaPrenotazione['modalita_aperta'])): ?>
+                    <?= (int) $prossimaPrenotazione['num_giocatori_attuali'] ?> / <?= (int) $prossimaPrenotazione['max_giocatori'] ?>
+                    <?php if (!empty($prossimaPrenotazione['partita_aperta'])): ?>
                         — <em>Partita aperta pubblicata in bacheca</em>
                     <?php endif; ?>
                 </p>
