@@ -12,20 +12,11 @@ $utenteLoggato = !empty($_SESSION['user_id']);
 $nomeUtente = $utenteLoggato ? ($_SESSION['nome'] ?? 'Utente') : '';
 
 $erroreDb = false;
-$campiVetrina = [];
 $tariffePerSport = [];
 $prossimaPrenotazione = null;
 $partiteAperteCount = 0;
 
 try {
-    $stmtCampi = $pdo->query(
-        'SELECT id, nome, sport, superficie, coperto, durata_slot_min, tariffa_oraria
-         FROM campi
-         ORDER BY id DESC
-         LIMIT 3'
-    );
-    $campiVetrina = $stmtCampi->fetchAll(PDO::FETCH_ASSOC);
-
     // Tariffe indicative aggregate per sport
     $stmtTariffe = $pdo->query(
         'SELECT sport,
@@ -149,16 +140,16 @@ require_once __DIR__ . '/includes/header.php';
             <article class="card">
                 <h3>Sport e durata slot</h3>
                 <ul class="lista-semplice">
-                    <li><strong>Calcetto:</strong> slot da 60 minuti con illuminazione serale.</li>
-                    <li><strong>Tennis:</strong> slot da 60 minuti (erba, terra, cemento).</li>
-                    <li><strong>Padel:</strong> slot da 90 minuti outdoor e indoor climatizzato.</li>
+                    <li><strong>Calcetto:</strong> slot da 60 minuti. Erba sintetica e parquet</li>
+                    <li><strong>Tennis:</strong> slot da 60 minuti. Erba, terra rossa e cemento.</li>
+                    <li><strong>Padel:</strong> slot da 90 minuti. Cemento.</li>
                 </ul>
             </article>
             <article class="card">
                 <h3>Partite Aperte e Cercasi Quarto</h3>
                 <p>
-                    Prenotando per 5–9 giocatori a calcetto o per 3 a tennis e padel,
-                    la partita entra automaticamente in bacheca per completare la squadra.
+                    Specificando nella prenotazione un numero tra 5 e 9 giocatori (calcetto) o 3 (tennis e padel),
+                    la partita entra automaticamente in bacheca per completare le squadre.
                 </p>
             </article>
             <article class="card">
@@ -207,40 +198,6 @@ require_once __DIR__ . '/includes/header.php';
         <p><small>Tariffe riferite all'ora di gioco; eventuali adeguamenti per durata slot (es. 90 min per il padel), illuminazione serale e noleggio racchette sono calcolati durante la prenotazione.</small></p>
     <?php else: ?>
         <p>Tariffario in aggiornamento.</p>
-    <?php endif; ?>
-</section>
-
-<!-- VETRINA ULTIMI CAMPI -->
-<section class="sezione">
-    <h2>I nostri ultimi campi</h2>
-    <?php if (!empty($campiVetrina)): ?>
-        <div class="card-grid">
-            <?php foreach ($campiVetrina as $campo): ?>
-                <article class="card">
-                    <figure>
-                        <!-- Sostituire con immagini reali salvate in sito/img/ -->
-                        <img src="img/<?= htmlspecialchars(strtolower($campo['sport']), ENT_QUOTES, 'UTF-8') ?>.jpg"
-                             alt="Campo <?= htmlspecialchars($campo['nome'], ENT_QUOTES, 'UTF-8') ?>">
-                        <figcaption>
-                            <?= htmlspecialchars(ucfirst($campo['sport']), ENT_QUOTES, 'UTF-8') ?>
-                            — <?= htmlspecialchars(ucfirst($campo['superficie']), ENT_QUOTES, 'UTF-8') ?>
-                        </figcaption>
-                    </figure>
-                    <h3><?= htmlspecialchars($campo['nome'], ENT_QUOTES, 'UTF-8') ?></h3>
-                    <p>
-                        <span class="badge"><?= !empty($campo['coperto']) ? 'Indoor' : 'Outdoor' ?></span>
-                        Slot da <?= (int) $campo['durata_slot_min'] ?> min
-                    </p>
-                    <p>
-                        <a href="prenota.php?sport=<?= htmlspecialchars(urlencode($campo['sport']), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">
-                            Vedi disponibilità
-                        </a>
-                    </p>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    <?php else: ?>
-        <p>Nessun campo disponibile al momento.</p>
     <?php endif; ?>
 </section>
 

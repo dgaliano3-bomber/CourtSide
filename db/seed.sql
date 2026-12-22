@@ -15,15 +15,15 @@ INSERT INTO utenti (nome, cognome, email, password_hash, sport_preferito, ruolo)
 ('Simone', 'Giordano', 'simone@courtside.it', '$2y$12$gTYBvB/fkF0YZ4pS7nbqIeYi7pL1lShvjllK.qZ2xgwpMzSdMqbe6', 'calcetto', 'utente');
 
 -- 3. CAMPI SPORTIVI (Calcetto/Tennis slot 60 min, Padel slot 90 min)
-INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_oraria, supplemento_luci, supplemento_attrezzatura) VALUES
-('Open Soccer Arena A', 'calcetto', 'erba sintetica', FALSE, 60, 50.00, 10.00, 0.00),
-('Open Soccer Arena B', 'calcetto', 'erba sintetica', FALSE, 60, 50.00, 10.00, 0.00),
-('Futsal In-Court', 'calcetto', 'parquet', TRUE, 60, 60.00, 5.00, 0.00),
-('Campo Tennis Centrale', 'tennis', 'terra rossa', FALSE, 60, 20.00, 4.00, 4.00),
-('Green Wimbledon Tennis', 'tennis', 'erba', FALSE, 60, 20.00, 4.00, 4.00),
-('Campo Tennis Indoor', 'tennis', 'cemento', TRUE, 60, 24.00, 2.00, 4.00),
-('Padel Matchmaking', 'padel', 'cemento', FALSE, 90, 32.00, 4.00, 8.00),
-('Padel Panoramic Pro', 'padel', 'erba sintetica', TRUE, 90, 40.00, 4.00, 8.00);
+INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_oraria, supplemento_luci, supplemento_attrezzatura, immagine) VALUES
+('Open Arena A', 'calcetto', 'erba sintetica', FALSE, 60, 50.00, 10.00, 0.00),
+('Open Arena B', 'calcetto', 'erba sintetica', FALSE, 60, 50.00, 10.00, 0.00),
+('Futsal Court', 'calcetto', 'parquet', TRUE, 60, 60.00, 5.00, 0.00),
+('Red Match Point', 'tennis', 'terra rossa', FALSE, 60, 20.00, 4.00, 4.00),
+('The Green Box', 'tennis', 'erba', FALSE, 60, 20.00, 4.00, 4.00),
+('Hardcourt Hub', 'tennis', 'cemento', TRUE, 60, 24.00, 2.00, 4.00),
+('Padel Panoramic', 'padel', 'cemento', FALSE, 90, 32.00, 4.00, 8.00),
+('Padel House', 'padel', 'cemento', TRUE, 90, 40.00, 4.00, 8.00);
 
 -- 4. PRENOTAZIONI DI TEST
 -- ID 1: Prenotazione passata (utile per i grafici incassi su admin.php)

@@ -23,6 +23,7 @@ CREATE TABLE campi (
     tariffa_oraria NUMERIC(6,2) NOT NULL,
     supplemento_luci NUMERIC(6,2) NOT NULL DEFAULT 0.00,
     supplemento_attrezzatura NUMERIC(6,2) NOT NULL DEFAULT 0.00
+    immagine VARCHAR(100)
 );
 
 CREATE TABLE impostazioni (
