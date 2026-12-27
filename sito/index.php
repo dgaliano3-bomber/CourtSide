@@ -138,17 +138,17 @@ require_once __DIR__ . '/includes/header.php';
         <h2>Come funziona CourtSide</h2>
         <div class="card-grid">
             <article class="card">
-                <h3>Sport e durata slot</h3>
+                <h3>Sport, durata slot e superfici</h3>
                 <ul class="lista-semplice">
-                    <li><strong>Calcetto:</strong> slot da 60 minuti con illuminazione serale.</li>
-                    <li><strong>Tennis:</strong> slot da 60 minuti (erba, terra, cemento).</li>
-                    <li><strong>Padel:</strong> slot da 90 minuti outdoor e indoor climatizzato.</li>
+                    <li><strong>Calcetto:</strong> 60 minuti. Erba sintetica e parquet.</li>
+                    <li><strong>Tennis:</strong> 60 minuti. Erba, terra rossa e cemento.</li>
+                    <li><strong>Padel:</strong> 90 minuti. Cemento</li>
                 </ul>
             </article>
             <article class="card">
                 <h3>Partite Aperte e Cercasi Quarto</h3>
                 <p>
-                    Prenotando per 5–9 giocatori a calcetto o per 3 a tennis e padel,
+                    Prenotando per 5–9 giocatori a calcetto o per 3 giocatori a tennis e padel,
                     la partita entra automaticamente in bacheca per completare la squadra.
                 </p>
             </article>
