@@ -23,7 +23,7 @@ INSERT INTO campi (nome, sport, superficie, coperto, durata_slot_min, tariffa_or
 ('The Green Box', 'tennis', 'erba', FALSE, 60, 20.00, 4.00, 4.00, 'campo_tennis_erba.jpeg'),
 ('Hardcourt Hub', 'tennis', 'cemento', TRUE, 60, 24.00, 2.00, 4.00, 'campo_tennis_indoor.jpeg'),
 ('Padel Panoramic', 'padel', 'cemento', FALSE, 90, 32.00, 4.00, 8.00, 'campo_padel_outdoor.jpeg'),
-('Padel House', 'padel', 'erba sintetica', TRUE, 90, 40.00, 4.00, 8.00, 'campo_padel_indoor.jpeg');
+('Padel House', 'padel', 'cemento', TRUE, 90, 40.00, 4.00, 8.00, 'campo_padel_indoor.jpeg');
 
 -- 4. PRENOTAZIONI DI TEST
 -- ID 1: Prenotazione passata (Open Arena A, inverno 18:00 -> 50 + 10 luci = 60.00)
