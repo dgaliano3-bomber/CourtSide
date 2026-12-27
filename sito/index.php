@@ -140,16 +140,16 @@ require_once __DIR__ . '/includes/header.php';
             <article class="card">
                 <h3>Sport e durata slot</h3>
                 <ul class="lista-semplice">
-                    <li><strong>Calcetto:</strong> slot da 60 minuti. Erba sintetica e parquet</li>
-                    <li><strong>Tennis:</strong> slot da 60 minuti. Erba, terra rossa e cemento.</li>
-                    <li><strong>Padel:</strong> slot da 90 minuti. Cemento.</li>
+                    <li><strong>Calcetto:</strong> slot da 60 minuti con illuminazione serale.</li>
+                    <li><strong>Tennis:</strong> slot da 60 minuti (erba, terra, cemento).</li>
+                    <li><strong>Padel:</strong> slot da 90 minuti outdoor e indoor climatizzato.</li>
                 </ul>
             </article>
             <article class="card">
                 <h3>Partite Aperte e Cercasi Quarto</h3>
                 <p>
-                    Specificando nella prenotazione un numero tra 5 e 9 giocatori (calcetto) o 3 (tennis e padel),
-                    la partita entra automaticamente in bacheca per completare le squadre.
+                    Prenotando per 5–9 giocatori a calcetto o per 3 a tennis e padel,
+                    la partita entra automaticamente in bacheca per completare la squadra.
                 </p>
             </article>
             <article class="card">
@@ -174,7 +174,7 @@ require_once __DIR__ . '/includes/header.php';
                     <tr>
                         <th>Sport</th>
                         <th>Durata slot</th>
-                        <th>Tariffa oraria</th>
+                        <th>Tariffa slot</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -184,10 +184,10 @@ require_once __DIR__ . '/includes/header.php';
                             <td><?= (int) $riga['durata_slot_min'] ?> min</td>
                             <td>
                                 <?php if ((float) $riga['prezzo_min'] === (float) $riga['prezzo_max']): ?>
-                                    € <?= number_format((float) $riga['prezzo_min'], 2, ',', '.') ?> / ora
+                                    € <?= number_format((float) $riga['prezzo_min'], 2, ',', '.') ?> / slot
                                 <?php else: ?>
                                     da € <?= number_format((float) $riga['prezzo_min'], 2, ',', '.') ?>
-                                    a € <?= number_format((float) $riga['prezzo_max'], 2, ',', '.') ?> / ora
+                                    a € <?= number_format((float) $riga['prezzo_max'], 2, ',', '.') ?> / slot
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -195,7 +195,7 @@ require_once __DIR__ . '/includes/header.php';
                 </tbody>
             </table>
         </div>
-        <p><small>Tariffe riferite all'ora di gioco; eventuali adeguamenti per durata slot (es. 90 min per il padel), illuminazione serale e noleggio racchette sono calcolati durante la prenotazione.</small></p>
+        <p><small>Tariffe riferite all'intero slot di gioco; supplemento illuminazione serale (stagionale: inverno dalle 16:00, primavera/autunno dalle 18:00, estate dalle 20:00) e noleggio racchette sono calcolati durante la prenotazione.</small></p>
     <?php else: ?>
         <p>Tariffario in aggiornamento.</p>
     <?php endif; ?>
