@@ -22,7 +22,7 @@ CREATE TABLE campi (
     durata_slot_min INT NOT NULL CHECK (durata_slot_min IN (60, 90)),
     tariffa_oraria NUMERIC(6,2) NOT NULL,
     supplemento_luci NUMERIC(6,2) NOT NULL DEFAULT 0.00,
-    supplemento_attrezzatura NUMERIC(6,2) NOT NULL DEFAULT 0.00
+    supplemento_attrezzatura NUMERIC(6,2) NOT NULL DEFAULT 0.00,
     immagine VARCHAR(100)
 );
 
