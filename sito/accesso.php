@@ -19,22 +19,25 @@ function normalizzaEmail(string $email): string {
     return function_exists('mb_strtolower') ? mb_strtolower($email, 'UTF-8') : strtolower($email);
 }
 
-// 1. Gestione Logout
-if (isset($_GET['action']) && $_GET['action'] === 'logout') {
-    $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            $params['secure'],
-            $params['httponly']
-        );
+// 1. Gestione Logout (solo POST con verifica CSRF)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['tipo_form'] ?? '') === 'logout') {
+    $tokenLogout = (string) ($_POST['csrf_token'] ?? '');
+    if (!empty($_SESSION['csrf_logout']) && hash_equals($_SESSION['csrf_logout'], $tokenLogout)) {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
+        session_destroy();
     }
-    session_destroy();
     header('Location: index.php');
     exit;
 }
@@ -47,6 +50,12 @@ if (!empty($_SESSION['user_id'])) {
     header('Location: ' . $destinazione);
     exit;
 }
+
+// Token CSRF per i form di login e registrazione
+if (empty($_SESSION['csrf_accesso'])) {
+    $_SESSION['csrf_accesso'] = bin2hex(random_bytes(32));
+}
+$csrfAccesso = $_SESSION['csrf_accesso'];
 
 $tab = ($_GET['tab'] ?? 'login') === 'registrazione' ? 'registrazione' : 'login';
 $errori = [];
@@ -61,9 +70,17 @@ $email_login = '';
 // 3. Elaborazione Form POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tipo_form = $_POST['tipo_form'] ?? '';
+    $tokenPost = (string) ($_POST['csrf_token'] ?? '');
 
-    if ($tipo_form === 'login') {
+    if ($tipo_form === 'registrazione') {
+        $tab = 'registrazione';
+    } elseif ($tipo_form === 'login') {
         $tab = 'login';
+    }
+
+    if (!hash_equals($csrfAccesso, $tokenPost)) {
+        $errori[] = 'Sessione del modulo non valida. Riprova ad inviare i dati.';
+    } elseif ($tipo_form === 'login') {
         $email_login = normalizzaEmail($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
@@ -81,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($utente && password_verify($password, $utente['password_hash'])) {
                     session_regenerate_id(true);
+                    unset($_SESSION['csrf_accesso'], $_SESSION['csrf_logout']);
                     $_SESSION['user_id'] = (int) $utente['id'];
                     $_SESSION['nome'] = $utente['nome'];
                     $_SESSION['cognome'] = $utente['cognome'];
@@ -97,7 +115,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($tipo_form === 'registrazione') {
-        $tab = 'registrazione';
         $nome = trim($_POST['nome'] ?? '');
         $cognome = trim($_POST['cognome'] ?? '');
         $email_reg = normalizzaEmail($_POST['email'] ?? '');
@@ -150,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $nuovo_id = (int) $stmt->fetchColumn();
 
                     session_regenerate_id(true);
+                    unset($_SESSION['csrf_accesso'], $_SESSION['csrf_logout']);
                     $_SESSION['user_id'] = $nuovo_id;
                     $_SESSION['nome'] = $nome;
                     $_SESSION['cognome'] = $cognome;
@@ -203,6 +221,7 @@ require_once __DIR__ . '/includes/header.php';
             <h1>Accedi a CourtSide</h1>
             <form id="form-login" method="POST" action="accesso.php?tab=login" novalidate>
                 <input type="hidden" name="tipo_form" value="login">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfAccesso, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="login-email">Email</label>
@@ -225,6 +244,7 @@ require_once __DIR__ . '/includes/header.php';
             <h1>Crea il tuo account</h1>
             <form id="form-registrazione" method="POST" action="accesso.php?tab=registrazione" novalidate>
                 <input type="hidden" name="tipo_form" value="registrazione">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfAccesso, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="reg-nome">Nome</label>
