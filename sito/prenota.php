@@ -149,12 +149,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['azione'] ?? '') === 'preno
                 $stmtLock->bindValue(':id', $idCampoPost, PDO::PARAM_INT);
                 $stmtLock->execute();
 
-                // Controllo manutenzione
+                // Controllo manutenzione (allineato a api/get_slot.php: ultima nota inserita)
                 $stmtMan = $pdo->prepare(
                     'SELECT nota
                      FROM manutenzioni
                      WHERE id_campo = :id_campo
                        AND :data BETWEEN data_inizio AND data_fine
+                     ORDER BY id DESC
                      LIMIT 1'
                 );
                 $stmtMan->bindValue(':id_campo', $idCampoPost, PDO::PARAM_INT);
