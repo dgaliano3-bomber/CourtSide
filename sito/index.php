@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/includes/db_connect.php';
+require_once __DIR__ . '/includes/tariffe.php';
 
 $titoloPagina = 'CourtSide - Home';
 $scriptPagina = ['js/geo.js'];
@@ -15,6 +16,8 @@ $erroreDb = false;
 $tariffePerSport = [];
 $prossimaPrenotazione = null;
 $partiteAperteCount = 0;
+
+$adessoSql = (new DateTimeImmutable('now'))->format('Y-m-d H:i:s');
 
 try {
     // Tariffe indicative aggregate per sport
@@ -31,31 +34,46 @@ try {
 
     // Dati aggiuntivi visibili solo se l'utente è autenticato
     if ($utenteLoggato) {
-        // Prossima prenotazione futura dell'utente (PostgreSQL: date + time = timestamp without time zone)
+        $uid = (int) $_SESSION['user_id'];
+
+        // Prossima prenotazione futura dell'utente (come organizzatore o come partecipante unito)
         $stmtNext = $pdo->prepare(
-            "SELECT p.id, p.data_prenotazione, p.ora_inizio, p.ora_fine,
+            "SELECT p.id, p.id_utente, p.data_prenotazione, p.ora_inizio, p.ora_fine,
                     p.num_giocatori_attuali, p.max_giocatori, p.partita_aperta,
                     c.nome AS nome_campo, c.sport
              FROM prenotazioni p
              JOIN campi c ON p.id_campo = c.id
-             WHERE p.id_utente = :uid
+             WHERE (
+                 p.id_utente = :uid_owner
+                 OR EXISTS (
+                     SELECT 1
+                     FROM partecipanti_partite pp
+                     WHERE pp.id_prenotazione = p.id
+                       AND pp.id_utente = :uid_partecipante
+                 )
+             )
                AND p.stato = 'attiva'
-               AND (p.data_prenotazione + p.ora_inizio) >= LOCALTIMESTAMP
+               AND (p.data_prenotazione + p.ora_inizio) >= CAST(:adesso AS TIMESTAMP)
              ORDER BY p.data_prenotazione ASC, p.ora_inizio ASC
              LIMIT 1"
         );
-        $stmtNext->execute([':uid' => (int) $_SESSION['user_id']]);
+        $stmtNext->execute([
+            ':uid_owner'        => $uid,
+            ':uid_partecipante' => $uid,
+            ':adesso'           => $adessoSql,
+        ]);
         $prossimaPrenotazione = $stmtNext->fetch(PDO::FETCH_ASSOC) ?: null;
 
         // Conteggio partite aperte future con posti ancora disponibili
-        $stmtAperte = $pdo->query(
+        $stmtAperte = $pdo->prepare(
             "SELECT COUNT(*)
              FROM prenotazioni p
              WHERE p.stato = 'attiva'
                AND p.partita_aperta = TRUE
-               AND (p.data_prenotazione + p.ora_inizio) >= LOCALTIMESTAMP
+               AND (p.data_prenotazione + p.ora_inizio) >= CAST(:adesso AS TIMESTAMP)
                AND p.num_giocatori_attuali < p.max_giocatori"
         );
+        $stmtAperte->execute([':adesso' => $adessoSql]);
         $partiteAperteCount = (int) $stmtAperte->fetchColumn();
     }
 } catch (PDOException $e) {
@@ -108,6 +126,9 @@ require_once __DIR__ . '/includes/header.php';
                 <h3><?= htmlspecialchars($prossimaPrenotazione['nome_campo'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <p>
                     <span class="badge"><?= htmlspecialchars(ucfirst($prossimaPrenotazione['sport']), ENT_QUOTES, 'UTF-8') ?></span>
+                    <?php if ((int) $prossimaPrenotazione['id_utente'] !== (int) $_SESSION['user_id']): ?>
+                        <span class="badge">Partecipante</span>
+                    <?php endif; ?>
                 </p>
                 <p>
                     <strong>Data:</strong>
@@ -121,7 +142,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p>
                     <strong>Giocatori attuali:</strong>
                     <?= (int) $prossimaPrenotazione['num_giocatori_attuali'] ?> / <?= (int) $prossimaPrenotazione['max_giocatori'] ?>
-                    <?php if (!empty($prossimaPrenotazione['partita_aperta'])): ?>
+                    <?php if (boolPg($prossimaPrenotazione['partita_aperta'])): ?>
                         — <em>Partita aperta pubblicata in bacheca</em>
                     <?php endif; ?>
                 </p>
@@ -142,7 +163,7 @@ require_once __DIR__ . '/includes/header.php';
                 <ul class="lista-semplice">
                     <li><strong>Calcetto:</strong> 60 minuti. Erba sintetica e parquet.</li>
                     <li><strong>Tennis:</strong> 60 minuti. Erba, terra rossa e cemento.</li>
-                    <li><strong>Padel:</strong> 90 minuti. Cemento</li>
+                    <li><strong>Padel:</strong> 90 minuti. Cemento ed erba sintetica.</li>
                 </ul>
             </article>
             <article class="card">
