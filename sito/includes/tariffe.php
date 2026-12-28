@@ -1,7 +1,7 @@
 <?php
 /**
- * Funzioni condivise per slot orari, tariffe a slot, illuminazione stagionale
- * e regole giocatori (usate da api/get_slot.php e prenota.php).
+ * Funzioni condivise per slot orari, tariffe a slot, illuminazione stagionale,
+ * noleggio racchette proporzionale e regole giocatori (api/get_slot.php, prenota.php, area_utente.php).
  * Percorso: sito/includes/tariffe.php
  */
 
@@ -66,21 +66,49 @@ function generaSlotCampo(int $durataSlotMin): array {
 }
 
 /**
- * Calcola il prezzo dello slot (Opzione A: tariffa_oraria = prezzo fisso per intero slot).
+ * Calcola il costo unitario per singola racchetta dividendo supplemento_attrezzatura
+ * per max_giocatori (2 nel singolo tennis, 4 nel doppio tennis e nel padel anche se cercasi quarto).
  */
-function calcolaPrezzoSlot(array $campo, string $data, string $oraInizio, bool $noleggio): array {
+function costoUnitarioRacchetta(float $suppAttrTotale, int $maxGiocatori): float {
+    $totale = round($suppAttrTotale, 2);
+    if ($totale <= 0.0 || $maxGiocatori <= 0) {
+        return 0.0;
+    }
+    return round($totale / $maxGiocatori, 2);
+}
+
+/**
+ * Calcola il prezzo dello slot:
+ * - tariffa_oraria = prezzo fisso per intero slot
+ * - supplemento_attrezzatura = totale noleggio per campo pieno, diviso per max_giocatori
+ */
+function calcolaPrezzoSlot(
+    array $campo,
+    string $data,
+    string $oraInizio,
+    int $numRacchette = 0,
+    int $maxGiocatori = 0
+): array {
     $oraShort = substr($oraInizio, 0, 5);
     $infoLuci = sogliaLuciPerData($data);
 
     $base = round((float) $campo['tariffa_oraria'], 2);
     $suppLuciCampo = round((float) $campo['supplemento_luci'], 2);
-    $suppAttrCampo = round((float) $campo['supplemento_attrezzatura'], 2);
+    $suppAttrTotale = round((float) $campo['supplemento_attrezzatura'], 2);
+
+    if ($maxGiocatori <= 0) {
+        $sport = strtolower((string) ($campo['sport'] ?? ''));
+        $maxGiocatori = ($sport === 'calcetto') ? 10 : 4;
+    }
 
     $luciAttive = ($suppLuciCampo > 0.0 && $oraShort >= $infoLuci['ora']);
     $costoLuci = $luciAttive ? $suppLuciCampo : 0.0;
 
-    $noleggioApplicato = ($noleggio && $suppAttrCampo > 0.0);
-    $costoAttrezzatura = $noleggioApplicato ? $suppAttrCampo : 0.0;
+    $costoUnitarioAttr = costoUnitarioRacchetta($suppAttrTotale, $maxGiocatori);
+    $numRacchetteApplicato = ($costoUnitarioAttr > 0.0 && $numRacchette > 0)
+        ? min($numRacchette, $maxGiocatori)
+        : 0;
+    $costoAttrezzatura = round($numRacchetteApplicato * $costoUnitarioAttr, 2);
 
     return [
         'base'                     => $base,
@@ -88,7 +116,9 @@ function calcolaPrezzoSlot(array $campo, string $data, string $oraInizio, bool $
         'stagione_luci'            => $infoLuci['stagione'],
         'soglia_luci'              => $infoLuci['ora'],
         'supplemento_luci'         => $costoLuci,
-        'noleggio_applicato'       => $noleggioApplicato,
+        'noleggio_applicato'       => ($numRacchetteApplicato > 0),
+        'num_racchette'            => $numRacchetteApplicato,
+        'costo_unitario_racchetta' => $costoUnitarioAttr,
         'supplemento_attrezzatura' => $costoAttrezzatura,
         'totale'                   => round($base + $costoLuci + $costoAttrezzatura, 2),
     ];
@@ -163,7 +193,7 @@ function valutaGiocatoriSport(string $sport, int $numGiocatori): ?array {
 
 /**
  * Verifica che il nome file immagine sia sicuro e presente in sito/img/.
- * Ritorna il percorso relativo (es. "img/calcetto_arena_a.jpeg") oppure null.
+ * Ritorna il percorso relativo (es. "img/campo_calcetto_outdoor_1.jpeg") oppure null.
  */
 function percorsoImmagineCampo(?string $nomeFile, string $cartellaImg): ?string {
     if ($nomeFile === null || trim($nomeFile) === '') {
