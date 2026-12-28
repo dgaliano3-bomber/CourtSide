@@ -1,7 +1,7 @@
 <?php
 /**
- * Area utente: prenotazioni attive e storico, bacheca partite aperte,
- * gestione profilo e cambio password.
+ * Area utente: prenotazioni attive e storico, bacheca partite aperte
+ * (con opzione noleggio racchetta individuale proporzionale), gestione profilo e cambio password.
  * Percorso: sito/area_utente.php
  */
 
@@ -96,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $anchorRedirect = '#partite-aperte';
         $usaFiltroSport = true;
         $idPren = filter_input(INPUT_POST, 'id_prenotazione', FILTER_VALIDATE_INT);
+        $richiedeRacchettaPost = isset($_POST['noleggio_racchetta']) && $_POST['noleggio_racchetta'] === '1';
 
         if (!$idPren || $idPren <= 0) {
             $_SESSION['flash_area_err'] = ['Partita selezionata non valida.'];
@@ -105,8 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $stmtPren = $pdo->prepare(
                     "SELECT p.id, p.id_utente, p.data_prenotazione, p.ora_inizio, p.ora_fine,
-                            p.num_giocatori_attuali, p.max_giocatori, p.partita_aperta, p.stato,
-                            c.nome AS nome_campo
+                            p.num_giocatori_attuali, p.max_giocatori, p.noleggio_attrezzatura,
+                            p.partita_aperta, p.stato,
+                            c.nome AS nome_campo, c.supplemento_attrezzatura
                      FROM prenotazioni p
                      JOIN campi c ON p.id_campo = c.id
                      WHERE p.id = :id
@@ -131,6 +133,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo->rollBack();
                         $_SESSION['flash_area_err'] = ['Spiacenti, l\'ultimo posto disponibile è appena stato occupato.'];
                     } else {
+                        $costoRacchetta = costoUnitarioRacchetta(
+                            (float) $p['supplemento_attrezzatura'],
+                            (int) $p['max_giocatori']
+                        );
+                        $conRacchetta = ($richiedeRacchettaPost && $costoRacchetta > 0.0);
+                        $nuovoNoleggio = boolPg($p['noleggio_attrezzatura']) || $conRacchetta;
+                        $deltaPrezzo = $conRacchetta ? $costoRacchetta : 0.00;
+
                         $stmtIns = $pdo->prepare(
                             'INSERT INTO partecipanti_partite (id_prenotazione, id_utente)
                              VALUES (:idp, :uid)'
@@ -141,9 +151,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $stmtUpd = $pdo->prepare(
                             'UPDATE prenotazioni
-                             SET num_giocatori_attuali = num_giocatori_attuali + 1
+                             SET num_giocatori_attuali = num_giocatori_attuali + 1,
+                                 noleggio_attrezzatura = :noleggio,
+                                 prezzo_totale = prezzo_totale + CAST(:delta_prezzo AS NUMERIC(7,2))
                              WHERE id = :id'
                         );
+                        $stmtUpd->bindValue(':noleggio', $nuovoNoleggio, PDO::PARAM_BOOL);
+                        $stmtUpd->bindValue(':delta_prezzo', number_format($deltaPrezzo, 2, '.', ''), PDO::PARAM_STR);
                         $stmtUpd->bindValue(':id', $idPren, PDO::PARAM_INT);
                         $stmtUpd->execute();
 
@@ -151,11 +165,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $nuovi = (int) $p['num_giocatori_attuali'] + 1;
                         $max = (int) $p['max_giocatori'];
+                        $notaRacc = $conRacchetta
+                            ? sprintf(' (con 1 racchetta a noleggio, +%s)', formatEuro($costoRacchetta))
+                            : '';
                         $_SESSION['flash_area_ok'] = sprintf(
-                            'Ti sei unito alla partita sul campo %s del %s alle %s (%d/%d giocatori).',
+                            'Ti sei unito alla partita sul campo %s del %s alle %s%s (%d/%d giocatori).',
                             $p['nome_campo'],
                             date('d/m/Y', strtotime($p['data_prenotazione'])),
                             substr((string) $p['ora_inizio'], 0, 5),
+                            $notaRacc,
                             $nuovi,
                             $max
                         );
@@ -184,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->beginTransaction();
 
                 $stmtPren = $pdo->prepare(
-                    "SELECT p.id, p.data_prenotazione, p.ora_inizio, p.stato,
+                    "SELECT p.id, p.data_prenotazione, p.ora_inizio, p.stato, p.noleggio_attrezzatura,
                             c.nome AS nome_campo
                      FROM prenotazioni p
                      JOIN campi c ON p.id_campo = c.id
@@ -225,11 +243,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $stmtUpd->execute();
 
                             $pdo->commit();
+                            $notaRacc = boolPg($p['noleggio_attrezzatura'])
+                                ? ' Se avevi richiesto una racchetta a noleggio, l\'adeguamento dell\'attrezzatura va comunicato al centro.'
+                                : '';
                             $_SESSION['flash_area_ok'] = sprintf(
-                                'Hai lasciato la partita sul campo %s del %s alle %s. Il posto è tornato disponibile in bacheca.',
+                                'Hai lasciato la partita sul campo %s del %s alle %s. Il posto è tornato disponibile in bacheca.%s',
                                 $p['nome_campo'],
                                 date('d/m/Y', strtotime($p['data_prenotazione'])),
-                                substr((string) $p['ora_inizio'], 0, 5)
+                                substr((string) $p['ora_inizio'], 0, 5),
+                                $notaRacc
                             );
                         }
                     }
@@ -472,7 +494,7 @@ try {
         );
     });
 
-    // Batch fetch dei partecipanti uniti alle mie prenotazioni attive (nessuna query N+1)
+    // Batch fetch dei partecipanti uniti alle mie prenotazioni attive
     if (!empty($idsMieAttive)) {
         $placeholders = [];
         $paramsPart = [];
@@ -532,6 +554,7 @@ try {
                          p.num_giocatori_attuali, p.max_giocatori, p.noleggio_attrezzatura,
                          p.prezzo_totale,
                          c.nome AS nome_campo, c.sport, c.superficie, c.coperto,
+                         c.tariffa_oraria, c.supplemento_luci, c.supplemento_attrezzatura,
                          u.nome AS org_nome, u.cognome AS org_cognome,
                          EXISTS (
                              SELECT 1
@@ -636,7 +659,7 @@ require_once __DIR__ . '/includes/header.php';
                         <strong>Giocatori:</strong> <?= $numG ?> / <?= $maxG ?><br>
                         <strong>Totale prenotazione:</strong> <?= formatEuro((float) $p['prezzo_totale']) ?>
                         <?php if (boolPg($p['noleggio_attrezzatura'])): ?>
-                            <small>(racchette incluse)</small>
+                            <small>(noleggio racchette incluso)</small>
                         <?php endif; ?>
                     </p>
 
@@ -680,7 +703,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- PARTITE A CUI TI SEI UNITO -->
     <?php if (!empty($partecipazioniAttive)): ?>
-        <h3>Partite a cui ti sei unito</h3>
+        <h3 class="sottotitolo-sezione">Partite a cui ti sei unito</h3>
         <div class="card-grid">
             <?php foreach ($partecipazioniAttive as $p): ?>
                 <?php
@@ -699,6 +722,9 @@ require_once __DIR__ . '/includes/header.php';
                         <strong>Data:</strong> <?= htmlspecialchars(date('d/m/Y', strtotime($p['data_prenotazione'])), ENT_QUOTES, 'UTF-8') ?><br>
                         <strong>Orario:</strong> <?= htmlspecialchars(substr((string) $p['ora_inizio'], 0, 5), ENT_QUOTES, 'UTF-8') ?>–<?= htmlspecialchars(substr((string) $p['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?><br>
                         <strong>Giocatori:</strong> <?= (int) $p['num_giocatori_attuali'] ?> / <?= (int) $p['max_giocatori'] ?>
+                        <?php if (boolPg($p['noleggio_attrezzatura'])): ?>
+                            <br><small>Noleggio racchette attivo su questa prenotazione.</small>
+                        <?php endif; ?>
                     </p>
                     <?php if ($puoLasciare): ?>
                         <form method="POST" action="area_utente.php" class="azioni-card">
@@ -717,7 +743,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- STORICO PRENOTAZIONI E PARTECIPAZIONI -->
     <?php if (!empty($mieStorico) || !empty($partecipazioniStorico)): ?>
-        <h3>Storico prenotazioni</h3>
+        <h3 class="sottotitolo-sezione">Storico prenotazioni</h3>
         <div class="table-responsive">
             <table>
                 <thead>
@@ -793,7 +819,9 @@ require_once __DIR__ . '/includes/header.php';
                 $mancanti = $maxG - $numG;
                 $isOwner = ((int) $p['id_utente'] === $uid);
                 $giaIscritto = boolPg($p['gia_iscritto']);
-                $quotaStimata = $maxG > 0 ? ((float) $p['prezzo_totale'] / $maxG) : 0.0;
+                $soloCampo = calcolaPrezzoSlot($p, $p['data_prenotazione'], $p['ora_inizio'], 0, $maxG);
+                $quotaCampo = $maxG > 0 ? ($soloCampo['totale'] / $maxG) : 0.0;
+                $costoRacchetta = costoUnitarioRacchetta((float) $p['supplemento_attrezzatura'], $maxG);
                 $inizioDt = dataOraPrenotazione($p['data_prenotazione'], $p['ora_inizio']);
                 $unibile = ($inizioDt !== null && $inizioDt > $adesso);
                 ?>
@@ -812,9 +840,9 @@ require_once __DIR__ . '/includes/header.php';
                         <strong>Superficie:</strong> <?= htmlspecialchars(ucfirst($p['superficie']), ENT_QUOTES, 'UTF-8') ?><br>
                         <strong>Organizzatore:</strong> <?= htmlspecialchars(trim($p['org_nome'] . ' ' . $p['org_cognome']), ENT_QUOTES, 'UTF-8') ?><br>
                         <strong>Posti:</strong> <?= $numG ?> / <?= $maxG ?><br>
-                        <strong>Quota indicativa a testa:</strong> ~<?= formatEuro($quotaStimata) ?>
+                        <strong>Quota campo a testa:</strong> ~<?= formatEuro($quotaCampo) ?>
                         <?php if (boolPg($p['noleggio_attrezzatura'])): ?>
-                            <small>(racchette incluse nel totale)</small>
+                            <br><small>Noleggio racchette attivo (escluso dalla quota campo)</small>
                         <?php endif; ?>
                     </p>
 
@@ -827,6 +855,12 @@ require_once __DIR__ . '/includes/header.php';
                             <input type="hidden" name="azione" value="unisciti">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="id_prenotazione" value="<?= $idP ?>">
+                            <?php if ($costoRacchetta > 0): ?>
+                                <label class="checkbox-label noleggio-join">
+                                    <input type="checkbox" name="noleggio_racchetta" value="1">
+                                    <span>Aggiungi noleggio racchetta (+<?= formatEuro($costoRacchetta) ?>)</span>
+                                </label>
+                            <?php endif; ?>
                             <button type="submit" class="btn btn-accent btn-block">Unisciti (+1 posto)</button>
                         </form>
                     <?php else: ?>

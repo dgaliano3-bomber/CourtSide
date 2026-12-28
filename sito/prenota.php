@@ -1,6 +1,7 @@
 <?php
 /**
- * Pagina campi e prenotazioni interattive con slot dinamici e tariffe stagionali.
+ * Pagina campi e prenotazioni interattive con slot dinamici, tariffe stagionali
+ * e noleggio racchette con stepper proporzionale al numero massimo di giocatori.
  * Percorso: sito/prenota.php
  */
 
@@ -79,6 +80,7 @@ if (!dataValida($dataSelezionata) || $dataSelezionata < $oggi) {
 $oraSelezionata = '';
 $numGiocatoriSelezionato = 0;
 $noleggioSelezionato = false;
+$numRacchetteSelezionato = 1;
 
 // ---------------------------------------------------------------------------
 // Gestione invio prenotazione (POST)
@@ -89,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['azione'] ?? '') === 'preno
     $oraPost = substr(trim((string) ($_POST['ora_inizio'] ?? '')), 0, 5);
     $numGiocatoriPost = filter_input(INPUT_POST, 'num_giocatori', FILTER_VALIDATE_INT);
     $noleggioPost = isset($_POST['noleggio_attrezzatura']) && $_POST['noleggio_attrezzatura'] === '1';
+    $numRacchettePost = filter_input(INPUT_POST, 'num_racchette', FILTER_VALIDATE_INT);
     $tokenPost = (string) ($_POST['csrf_token'] ?? '');
 
     if ($idCampoPost && isset($campiPerId[$idCampoPost])) {
@@ -100,6 +103,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['azione'] ?? '') === 'preno
     $oraSelezionata = $oraPost;
     $numGiocatoriSelezionato = $numGiocatoriPost ?: 0;
     $noleggioSelezionato = $noleggioPost;
+    $numRacchetteSelezionato = ($noleggioPost && $numRacchettePost && $numRacchettePost > 0)
+        ? (int) $numRacchettePost
+        : 1;
 
     if (!$utenteLoggato) {
         $errori[] = 'Devi accedere con il tuo account per confermare una prenotazione.';
@@ -136,10 +142,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['azione'] ?? '') === 'preno
             $errori[] = 'Numero di giocatori non valido per lo sport selezionato.';
         }
 
+        // Validazione numero racchette (da 1 al numero di giocatori selezionato)
+        $numRacchetteFinali = 0;
+        if ($noleggioPost && $valGiocatori !== null) {
+            if ((float) $campoScelto['supplemento_attrezzatura'] <= 0.0) {
+                $numRacchetteFinali = 0;
+            } elseif (
+                $numRacchettePost === false ||
+                $numRacchettePost === null ||
+                $numRacchettePost < 1 ||
+                $numRacchettePost > (int) $numGiocatoriPost
+            ) {
+                $errori[] = 'Il numero di racchette deve essere compreso tra 1 e il numero di giocatori selezionato (' . (int) $numGiocatoriPost . ').';
+            } else {
+                $numRacchetteFinali = (int) $numRacchettePost;
+            }
+        }
+
         if (empty($errori)) {
             $oraInizioDb = $slotMatch['ora_inizio'] . ':00';
             $oraFineDb = $slotMatch['ora_fine'] . ':00';
-            $calcolo = calcolaPrezzoSlot($campoScelto, $dataPost, $slotMatch['ora_inizio'], $noleggioPost);
+            $calcolo = calcolaPrezzoSlot(
+                $campoScelto,
+                $dataPost,
+                $slotMatch['ora_inizio'],
+                $numRacchetteFinali,
+                (int) $valGiocatori['max_giocatori']
+            );
 
             try {
                 $pdo->beginTransaction();
@@ -221,6 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['azione'] ?? '') === 'preno
                             'data'           => date('d/m/Y', strtotime($dataPost)),
                             'orario'         => $slotMatch['ora_inizio'] . '–' . $slotMatch['ora_fine'],
                             'totale'         => number_format($calcolo['totale'], 2, ',', '.'),
+                            'num_racchette'  => (int) $calcolo['num_racchette'],
                             'partita_aperta' => $valGiocatori['partita_aperta'],
                             'mancanti'       => (int) $valGiocatori['max_giocatori'] - (int) $numGiocatoriPost,
                         ];
@@ -274,7 +304,10 @@ require_once __DIR__ . '/includes/header.php';
             Campo <strong><?= htmlspecialchars($messaggioSuccesso['campo'], ENT_QUOTES, 'UTF-8') ?></strong>
             il <?= htmlspecialchars($messaggioSuccesso['data'], ENT_QUOTES, 'UTF-8') ?>
             alle <?= htmlspecialchars($messaggioSuccesso['orario'], ENT_QUOTES, 'UTF-8') ?>
-            — Totale: <strong>€ <?= htmlspecialchars($messaggioSuccesso['totale'], ENT_QUOTES, 'UTF-8') ?></strong>.
+            — Totale: <strong>€ <?= htmlspecialchars($messaggioSuccesso['totale'], ENT_QUOTES, 'UTF-8') ?></strong>
+            <?php if (!empty($messaggioSuccesso['num_racchette'])): ?>
+                (<?= (int) $messaggioSuccesso['num_racchette'] ?> racchett<?= (int) $messaggioSuccesso['num_racchette'] === 1 ? 'a inclusa' : 'e incluse' ?>)
+            <?php endif; ?>.
             <?php if (!empty($messaggioSuccesso['partita_aperta'])): ?>
                 <br>La partita è stata pubblicata automaticamente in bacheca (mancano <?= (int) $messaggioSuccesso['mancanti'] ?> giocator<?= (int) $messaggioSuccesso['mancanti'] === 1 ? 'e' : 'i' ?>).
             <?php endif; ?>
@@ -309,6 +342,8 @@ require_once __DIR__ . '/includes/header.php';
                 $imgPath = percorsoImmagineCampo($campo['immagine'] ?? null, __DIR__ . '/img');
                 $isCoperto = boolPg($campo['coperto']);
                 $isAttivo = ($idC === $idCampoSelezionato);
+                $suppAttrTot = (float) $campo['supplemento_attrezzatura'];
+                $sportLower = strtolower($campo['sport']);
                 ?>
                 <article class="card card-campo <?= $isAttivo ? 'campo-selezionato' : '' ?>" data-campo-card="<?= $idC ?>">
                     <figure>
@@ -335,8 +370,17 @@ require_once __DIR__ . '/includes/header.php';
                         <strong>€ <?= number_format((float) $campo['tariffa_oraria'], 2, ',', '.') ?> / slot</strong><br>
                         <small>
                             Luci serali: +€ <?= number_format((float) $campo['supplemento_luci'], 2, ',', '.') ?>
-                            <?php if ((float) $campo['supplemento_attrezzatura'] > 0): ?>
-                                &nbsp;|&nbsp; Racchette: +€ <?= number_format((float) $campo['supplemento_attrezzatura'], 2, ',', '.') ?>
+                            <?php if ($suppAttrTot > 0): ?>
+                                <?php if ($sportLower === 'tennis'): ?>
+                                    <?php
+                                    $rSing = costoUnitarioRacchetta($suppAttrTot, 2);
+                                    $rDoppio = costoUnitarioRacchetta($suppAttrTot, 4);
+                                    ?>
+                                    <br>Racchette: +€ <?= number_format($rSing, 2, ',', '.') ?>/cad. (sing.) · +€ <?= number_format($rDoppio, 2, ',', '.') ?>/cad. (doppio)
+                                <?php else: ?>
+                                    <?php $rUnit = costoUnitarioRacchetta($suppAttrTot, 4); ?>
+                                    &nbsp;|&nbsp; Racchette: +€ <?= number_format($rUnit, 2, ',', '.') ?>/cad.
+                                <?php endif; ?>
                             <?php endif; ?>
                         </small>
                     </p>
@@ -364,6 +408,7 @@ require_once __DIR__ . '/includes/header.php';
               data-loggato="<?= $utenteLoggato ? '1' : '0' ?>"
               data-ora-iniziale="<?= htmlspecialchars($oraSelezionata, ENT_QUOTES, 'UTF-8') ?>"
               data-giocatori-iniziali="<?= (int) $numGiocatoriSelezionato ?>"
+              data-racchette-iniziali="<?= $noleggioSelezionato ? (int) $numRacchetteSelezionato : 0 ?>"
               novalidate>
             <input type="hidden" name="azione" value="prenota">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -421,7 +466,7 @@ require_once __DIR__ . '/includes/header.php';
                 <span id="errore-slot" class="errore-campo" role="alert"></span>
             </div>
 
-            <div class="prenota-controlli">
+            <div class="prenota-controlli prenota-controlli-giocatori">
                 <div class="form-group">
                     <label for="select-giocatori">Numero giocatori</label>
                     <select id="select-giocatori" name="num_giocatori" required>
@@ -437,14 +482,35 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="form-group" id="box-noleggio">
-                    <label class="checkbox-label" for="check-noleggio">
-                        <input type="checkbox"
-                               id="check-noleggio"
-                               name="noleggio_attrezzatura"
-                               value="1"
-                               <?= $noleggioSelezionato ? 'checked' : '' ?>>
-                        <span>Noleggio racchette (<span id="costo-attrezzatura-label">+€ 0,00</span>)</span>
-                    </label>
+                    <span class="label-gruppo">Attrezzatura</span>
+                    <div class="noleggio-riga">
+                        <label class="checkbox-label" for="check-noleggio">
+                            <input type="checkbox"
+                                   id="check-noleggio"
+                                   name="noleggio_attrezzatura"
+                                   value="1"
+                                   <?= $noleggioSelezionato ? 'checked' : '' ?>>
+                            <span>Noleggio racchette</span>
+                        </label>
+                        <div class="stepper-racchette disabilitato" id="stepper-racchette" aria-label="Numero racchette">
+                            <button type="button" id="btn-racchette-meno" class="stepper-btn" aria-label="Riduci numero racchette" disabled>−</button>
+                            <input type="number"
+                                   id="input-num-racchette"
+                                   name="num_racchette"
+                                   class="stepper-input"
+                                   min="1"
+                                   max="4"
+                                   step="1"
+                                   value="<?= (int) $numRacchetteSelezionato ?>"
+                                   aria-label="Numero di racchette da noleggiare"
+                                   disabled>
+                            <button type="button" id="btn-racchette-piu" class="stepper-btn" aria-label="Aumenta numero racchette" disabled>+</button>
+                        </div>
+                    </div>
+                    <p class="noleggio-prezzo" id="noleggio-prezzo-live" aria-live="polite">
+                        <strong id="noleggio-prezzo-valore">€ 0,00</strong>
+                        <small id="noleggio-prezzo-dettaglio"></small>
+                    </p>
                 </div>
             </div>
 
@@ -457,7 +523,7 @@ require_once __DIR__ . '/includes/header.php';
                     <li><span>Slot selezionato</span><strong id="rep-slot">—</strong></li>
                     <li><span>Quota campo (slot)</span><span id="rep-base">€ 0,00</span></li>
                     <li><span>Supplemento luci serali</span><span id="rep-luci">€ 0,00</span></li>
-                    <li id="riga-rep-attr"><span>Noleggio racchette</span><span id="rep-attr">€ 0,00</span></li>
+                    <li id="riga-rep-attr"><span id="rep-attr-label">Noleggio racchette</span><span id="rep-attr">€ 0,00</span></li>
                     <li class="riga-totale"><span>Totale stimato</span><strong id="rep-totale">€ 0,00</strong></li>
                 </ul>
             </div>

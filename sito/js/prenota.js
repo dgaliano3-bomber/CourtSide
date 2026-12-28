@@ -1,6 +1,6 @@
 /**
  * Gestione interattiva di prenota.php: caricamento slot da api/get_slot.php,
- * selezione orario, regole giocatori e calcolo preventivo dinamico.
+ * selezione orario, regole giocatori, noleggio racchette proporzionale e preventivo.
  * Percorso: sito/js/prenota.js
  */
 document.addEventListener('DOMContentLoaded', function () {
@@ -17,9 +17,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const erroreSlot = document.getElementById('errore-slot');
     const infoStagione = document.getElementById('info-luci-stagione');
     const selectGiocatori = document.getElementById('select-giocatori');
+
     const boxNoleggio = document.getElementById('box-noleggio');
     const checkNoleggio = document.getElementById('check-noleggio');
-    const costoAttrLabel = document.getElementById('costo-attrezzatura-label');
+    const stepperRacchette = document.getElementById('stepper-racchette');
+    const btnRacchetteMeno = document.getElementById('btn-racchette-meno');
+    const btnRacchettePiu = document.getElementById('btn-racchette-piu');
+    const inputRacchette = document.getElementById('input-num-racchette');
+    const noleggioPrezzoValore = document.getElementById('noleggio-prezzo-valore');
+    const noleggioPrezzoDettaglio = document.getElementById('noleggio-prezzo-dettaglio');
+
     const avvisoAperta = document.getElementById('avviso-partita-aperta');
     const btnConferma = document.getElementById('btn-conferma-prenotazione');
 
@@ -27,6 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const repBase = document.getElementById('rep-base');
     const repLuci = document.getElementById('rep-luci');
     const rigaRepAttr = document.getElementById('riga-rep-attr');
+    const repAttrLabel = document.getElementById('rep-attr-label');
     const repAttr = document.getElementById('rep-attr');
     const repTotale = document.getElementById('rep-totale');
 
@@ -38,10 +46,64 @@ document.addEventListener('DOMContentLoaded', function () {
     let richiestaSeq = 0;
     let oraDaRipristinare = form.dataset.oraIniziale || '';
     let giocatoriDaRipristinare = parseInt(form.dataset.giocatoriIniziali || '0', 10) || 0;
+    let racchetteDaRipristinare = parseInt(form.dataset.racchetteIniziali || '0', 10) || 0;
 
     function formatEuro(valore) {
         const num = Number(valore) || 0;
         return '€ ' + num.toFixed(2).replace('.', ',');
+    }
+
+    function getSportCorrente() {
+        const opt = selectCampo.options[selectCampo.selectedIndex];
+        return campoCorrente ? campoCorrente.sport : (opt ? (opt.dataset.sport || '') : '');
+    }
+
+    function getSuppAttrTotale() {
+        const opt = selectCampo.options[selectCampo.selectedIndex];
+        if (campoCorrente) {
+            return Number(campoCorrente.supplemento_attrezzatura) || 0;
+        }
+        return opt ? (Number(opt.dataset.attrezzatura) || 0) : 0;
+    }
+
+    function getMaxGiocatoriPartita() {
+        const sport = getSportCorrente();
+        const num = parseInt(selectGiocatori.value || '0', 10);
+        if (sport === 'calcetto') {
+            return 10;
+        }
+        if (sport === 'tennis') {
+            return (num === 2) ? 2 : 4;
+        }
+        return 4;
+    }
+
+    function getCostoUnitarioRacchetta() {
+        const totaleAttr = getSuppAttrTotale();
+        const maxG = getMaxGiocatoriPartita();
+        if (totaleAttr <= 0 || maxG <= 0) {
+            return 0;
+        }
+        return Math.round(((totaleAttr / maxG) + Number.EPSILON) * 100) / 100;
+    }
+
+    function getMaxRacchette() {
+        const n = parseInt(selectGiocatori.value || '1', 10);
+        return (!isNaN(n) && n >= 1) ? n : 1;
+    }
+
+    function getNumeroRacchetteNormalizzato(applicaInput) {
+        const maxR = getMaxRacchette();
+        let val = parseInt(inputRacchette.value || '1', 10);
+        if (isNaN(val) || val < 1) {
+            val = 1;
+        } else if (val > maxR) {
+            val = maxR;
+        }
+        if (applicaInput) {
+            inputRacchette.value = String(val);
+        }
+        return val;
     }
 
     function aggiornaEvidenziazioneCard(idCampo) {
@@ -93,7 +155,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         if (!impostato && selectGiocatori.options.length > 0) {
-            // Seleziona di default il campo completo per evitare aperture involontarie
             selectGiocatori.selectedIndex = selectGiocatori.options.length - 1;
         }
 
@@ -101,8 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function aggiornaAvvisoPartitaAperta() {
-        const optionCampo = selectCampo.options[selectCampo.selectedIndex];
-        const sport = campoCorrente ? campoCorrente.sport : (optionCampo ? optionCampo.dataset.sport : '');
+        const sport = getSportCorrente();
         const num = parseInt(selectGiocatori.value || '0', 10);
 
         let aperta = false;
@@ -127,17 +187,51 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function aggiornaVisibilitaNoleggio(suppAttr) {
-        if (suppAttr > 0) {
-            boxNoleggio.hidden = false;
-            checkNoleggio.disabled = false;
-            costoAttrLabel.textContent = '+' + formatEuro(suppAttr);
-            rigaRepAttr.hidden = false;
-        } else {
+    function aggiornaControlliRacchette(forzaNormalizzazione) {
+        const unitario = getCostoUnitarioRacchetta();
+
+        if (unitario <= 0) {
             boxNoleggio.hidden = true;
             checkNoleggio.checked = false;
             checkNoleggio.disabled = true;
+            stepperRacchette.classList.add('disabilitato');
+            inputRacchette.disabled = true;
+            btnRacchetteMeno.disabled = true;
+            btnRacchettePiu.disabled = true;
             rigaRepAttr.hidden = true;
+            noleggioPrezzoValore.textContent = '€ 0,00';
+            noleggioPrezzoDettaglio.textContent = '';
+            return;
+        }
+
+        boxNoleggio.hidden = false;
+        checkNoleggio.disabled = false;
+        rigaRepAttr.hidden = false;
+
+        const maxR = getMaxRacchette();
+        inputRacchette.max = String(maxR);
+
+        const numR = getNumeroRacchetteNormalizzato(forzaNormalizzazione !== false);
+
+        if (checkNoleggio.checked) {
+            stepperRacchette.classList.remove('disabilitato');
+            inputRacchette.disabled = false;
+            btnRacchetteMeno.disabled = (numR <= 1);
+            btnRacchettePiu.disabled = (numR >= maxR);
+
+            const subtotale = Math.round(((numR * unitario) + Number.EPSILON) * 100) / 100;
+            noleggioPrezzoValore.textContent = formatEuro(subtotale);
+            noleggioPrezzoDettaglio.textContent =
+                ' (' + numR + ' × ' + formatEuro(unitario) + ' cad., max ' + maxR + ')';
+        } else {
+            stepperRacchette.classList.add('disabilitato');
+            inputRacchette.disabled = true;
+            btnRacchetteMeno.disabled = true;
+            btnRacchettePiu.disabled = true;
+
+            noleggioPrezzoValore.textContent = '€ 0,00';
+            noleggioPrezzoDettaglio.textContent =
+                ' (' + formatEuro(unitario) + ' / racchetta, max ' + maxR + ')';
         }
     }
 
@@ -146,11 +240,18 @@ document.addEventListener('DOMContentLoaded', function () {
         const base = campoCorrente
             ? Number(campoCorrente.tariffa_slot)
             : (opt ? Number(opt.dataset.tariffa) : 0);
-        const suppAttr = campoCorrente
-            ? Number(campoCorrente.supplemento_attrezzatura)
-            : (opt ? Number(opt.dataset.attrezzatura) : 0);
+        const unitario = getCostoUnitarioRacchetta();
 
-        const attrCosto = (suppAttr > 0 && checkNoleggio.checked) ? suppAttr : 0;
+        const numR = (unitario > 0 && checkNoleggio.checked)
+            ? getNumeroRacchetteNormalizzato(false)
+            : 0;
+        const attrCosto = Math.round(((numR * unitario) + Number.EPSILON) * 100) / 100;
+
+        if (repAttrLabel) {
+            repAttrLabel.textContent = numR > 0
+                ? 'Noleggio racchette (' + numR + '×)'
+                : 'Noleggio racchette';
+        }
 
         if (!slotSelezionato) {
             repSlot.textContent = '—';
@@ -231,6 +332,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 statoSlot.hidden = false;
                 statoSlot.className = 'alert alert-error';
                 statoSlot.textContent = (dati && dati.errore) ? dati.errore : 'Errore nel caricamento degli slot.';
+                aggiornaControlliRacchette(true);
                 aggiornaRiepilogo();
                 return;
             }
@@ -245,7 +347,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             aggiornaOpzioniGiocatori(campoCorrente.sport, giocatoriDaRipristinare);
             giocatoriDaRipristinare = 0;
-            aggiornaVisibilitaNoleggio(Number(campoCorrente.supplemento_attrezzatura));
+
+            if (racchetteDaRipristinare > 0) {
+                checkNoleggio.checked = true;
+                inputRacchette.value = String(racchetteDaRipristinare);
+                racchetteDaRipristinare = 0;
+            }
+            aggiornaControlliRacchette(true);
 
             grigliaSlot.innerHTML = '';
 
@@ -318,6 +426,7 @@ document.addEventListener('DOMContentLoaded', function () {
             statoSlot.hidden = false;
             statoSlot.className = 'alert alert-error';
             statoSlot.textContent = 'Impossibile contattare il server per verificare gli slot. Riprova.';
+            aggiornaControlliRacchette(true);
             aggiornaRiepilogo();
         }
     }
@@ -339,22 +448,77 @@ document.addEventListener('DOMContentLoaded', function () {
 
     selectCampo.addEventListener('change', caricaSlot);
     inputData.addEventListener('change', caricaSlot);
-    selectGiocatori.addEventListener('change', aggiornaAvvisoPartitaAperta);
-    checkNoleggio.addEventListener('change', aggiornaRiepilogo);
+
+    selectGiocatori.addEventListener('change', function () {
+        aggiornaAvvisoPartitaAperta();
+        aggiornaControlliRacchette(true);
+        aggiornaRiepilogo();
+    });
+
+    checkNoleggio.addEventListener('change', function () {
+        aggiornaControlliRacchette(true);
+        aggiornaRiepilogo();
+    });
+
+    btnRacchetteMeno.addEventListener('click', function () {
+        if (!checkNoleggio.checked) {
+            return;
+        }
+        const curr = getNumeroRacchetteNormalizzato(false);
+        if (curr > 1) {
+            inputRacchette.value = String(curr - 1);
+            aggiornaControlliRacchette(true);
+            aggiornaRiepilogo();
+        }
+    });
+
+    btnRacchettePiu.addEventListener('click', function () {
+        if (!checkNoleggio.checked) {
+            return;
+        }
+        const curr = getNumeroRacchetteNormalizzato(false);
+        const maxR = getMaxRacchette();
+        if (curr < maxR) {
+            inputRacchette.value = String(curr + 1);
+            aggiornaControlliRacchette(true);
+            aggiornaRiepilogo();
+        }
+    });
+
+    inputRacchette.addEventListener('input', function () {
+        if (!checkNoleggio.checked) {
+            return;
+        }
+        const raw = inputRacchette.value.trim();
+        if (raw === '') {
+            return;
+        }
+        const parsed = parseInt(raw, 10);
+        const maxR = getMaxRacchette();
+        if (!isNaN(parsed) && parsed > maxR) {
+            inputRacchette.value = String(maxR);
+        }
+        aggiornaControlliRacchette(false);
+        aggiornaRiepilogo();
+    });
+
+    inputRacchette.addEventListener('change', function () {
+        aggiornaControlliRacchette(true);
+        aggiornaRiepilogo();
+    });
 
     form.addEventListener('submit', function (e) {
         if (!inputOra.value) {
             e.preventDefault();
             erroreSlot.textContent = 'Seleziona un orario disponibile prima di confermare.';
             grigliaSlot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (checkNoleggio.checked && getCostoUnitarioRacchetta() > 0) {
+            aggiornaControlliRacchette(true);
         }
     });
 
     // Inizializzazione iniziale basata sul campo selezionato
-    const optInit = selectCampo.options[selectCampo.selectedIndex];
-    if (optInit) {
-        aggiornaVisibilitaNoleggio(Number(optInit.dataset.attrezzatura) || 0);
-        aggiornaAvvisoPartitaAperta();
-    }
+    aggiornaAvvisoPartitaAperta();
+    aggiornaControlliRacchette(true);
     caricaSlot();
 });
