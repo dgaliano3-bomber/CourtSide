@@ -122,14 +122,14 @@ try {
             $stato = 'libero';
         }
 
-        $prezzo = calcolaPrezzoSlot($campo, $data, $inizioSlot, false);
+        $prezzo = calcolaPrezzoSlot($campo, $data, $inizioSlot, 0);
 
         $rispostaSlot[] = [
-            'ora_inizio'              => $inizioSlot,
-            'ora_fine'                => $fineSlot,
-            'stato'                   => $stato,
-            'luci_attive'             => $prezzo['luci_attive'],
-            'supplemento_luci'        => $prezzo['supplemento_luci'],
+            'ora_inizio'                => $inizioSlot,
+            'ora_fine'                  => $fineSlot,
+            'stato'                     => $stato,
+            'luci_attive'               => $prezzo['luci_attive'],
+            'supplemento_luci'          => $prezzo['supplemento_luci'],
             'prezzo_senza_attrezzatura' => $prezzo['totale'],
         ];
     }
