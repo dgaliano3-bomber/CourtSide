@@ -3,6 +3,9 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+if (!empty($_SESSION['user_id']) && empty($_SESSION['csrf_logout'])) {
+    $_SESSION['csrf_logout'] = bin2hex(random_bytes(32));
+}
 $pagina_corrente = basename($_SERVER['PHP_SELF'] ?? '');
 $titolo = $titoloPagina ?? 'CourtSide — Centro Sportivo';
 $nomeCompleto = trim(($_SESSION['nome'] ?? '') . ' ' . ($_SESSION['cognome'] ?? ''));
@@ -58,7 +61,11 @@ $isAdmin = isset($_SESSION['ruolo']) && $_SESSION['ruolo'] === 'admin';
                             <span class="badge-admin">Admin</span>
                         <?php endif; ?>
                     </span>
-                    <a href="accesso.php?action=logout" class="btn-logout">Logout</a>
+                    <form method="POST" action="accesso.php" class="form-logout">
+                        <input type="hidden" name="tipo_form" value="logout">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_logout'], ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="btn-logout">Logout</button>
+                    </form>
                 <?php else: ?>
                     <a href="accesso.php?tab=login" class="btn-login">Accedi</a>
                     <a href="accesso.php?tab=registrazione" class="btn-register">Registrati</a>
@@ -67,5 +74,3 @@ $isAdmin = isset($_SESSION['ruolo']) && $_SESSION['ruolo'] === 'admin';
         </div>
     </header>
     <main class="container">
-
-        
